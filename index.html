@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cool Flow | The Obsidian Studio Archive</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=JetBrains+Mono:wght@100..800&display=swap" rel="stylesheet">
+
+  <style>
+    /* 1. GLOBAL ARCHITECTURE & DESIGN TOKENS
+    */
+    :root {
+      --color-bg: #080808;
+      --color-surface: #111111;
+      --color-surface-brighter: #1a1a1a;
+      --color-accent: #f0b07a; 
+      --color-accent-dim: #2a1f16;
+      --color-text-main: #ffffff;
+      --color-text-muted: #808080;
+      --color-border: rgba(255, 255, 255, 0.08);
+      
+      --font-heading: 'Playfair Display', serif;
+      --font-body: 'Outfit', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      --sidebar-width: 320px;
+      --max-width: 1440px;
+      --gutter: 4rem;
+      --transition-long: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      --transition-base: all 0.4s ease;
+    }
+
+    /* Reset & Base Styles */
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+    
+    html { 
+      scroll-behavior: smooth; 
+      font-size: 16px; 
+      background: var(--color-bg); 
+      scrollbar-width: thin; 
+      scrollbar-color: var(--color-accent) transparent;
+    }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--color-text-main);
+      background-color: var(--color-bg);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* 2. PRIMARY LAYOUT SHELL 
+    */
+    .app-container {
+      display: grid;
+      grid-template-columns: var(--sidebar-width) 1fr;
+      min-height: 100dvh;
+    }
+
+    /* Fixed Navigation Sidebar */
+    .sidebar {
+      grid-column: 1;
+      height: 100dvh;
+      position: sticky;
+      top: 0;
+      background: #000;
+      border-right: 1px solid var(--color-border);
+      padding: 4rem 3rem;
+      display: flex;
+      flex-direction: column;
+      z-index: 1000;
+    }
+
+    .brand-section { margin-bottom: 6rem; }
+    .brand-logo { 
+      font-family: var(--font-heading); 
+      font-size: 2.2rem; 
+      line-height: 0.8; 
+      letter-spacing: -2px; 
+      margin-bottom: 1rem;
+    }
+    .brand-tag { 
+      font-family: var(--font-mono); 
+      font-size: 0.65rem; 
+      color: var(--color-accent); 
+      text-transform: uppercase; 
+      letter-spacing: 3px; 
+    }
+
+    .nav-menu { list-style: none; }
+    .nav-item { margin-bottom: 1rem; }
+    .nav-link {
+      text-decoration: none;
+      color: var(--color-text-muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      display: flex;
+      align-items: center;
+      transition: var(--transition-base);
+    }
+    .nav-link:hover, .nav-link.active { color: var(--color-accent); transform: translateX(10px); }
+    .nav-link span { font-family: var(--font-mono); font-size: 0.7rem; margin-right: 15px; opacity: 0.4; }
+
+    .sidebar-meta {
+      margin-top: auto;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: #444;
+      line-height: 2;
+    }
+
+    /* Content Area */
+    .main-canvas { grid-column: 2; padding: 0 var(--gutter); }
+    .content-wrapper { max-width: var(--max-width); margin: 0 auto; width: 100%; }
+
+    /* 3. REUSABLE UI COMPONENTS 
+    */
+    section { padding: 140px 0; border-bottom: 1px solid var(--color-border); }
+    
+    .section-label { 
+      font-family: var(--font-mono); 
+      color: var(--color-accent); 
+      font-size: 0.7rem; 
+      text-transform: uppercase; 
+      letter-spacing: 5px; 
+      margin-bottom: 2rem; 
+      display: block; 
+    }
+
+    h2 { 
+      font-family: var(--font-heading); 
+      font-size: clamp(3.5rem, 8vw, 7rem); 
+      line-height: 0.9; 
+      font-weight: 400; 
+      margin-bottom: 3rem; 
+      letter-spacing: -3px;
+    }
+    h2 i { font-style: italic; opacity: 0.6; font-weight: 300; }
+
+    .lead-paragraph { 
+      font-size: 1.4rem; 
+      color: var(--color-text-muted); 
+      max-width: 800px; 
+      margin-bottom: 4rem; 
+      font-weight: 300;
+    }
+
+    /* Video Engine */
+    .video-viewport {
+      width: 100%;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      position: relative;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      box-shadow: 0 40px 100px rgba(0,0,0,0.5);
+    }
+    .video-viewport iframe {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      border: none;
+    }
+
+    /* Buttons */
+    .cta-button {
+      background: var(--color-accent);
+      color: #000;
+      padding: 1.5rem 3.5rem;
+      border: none;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: var(--transition-base);
+      display: inline-block;
+      text-decoration: none;
+    }
+    .cta-button:hover { background: #fff; transform: scale(1.05); letter-spacing: 4px; }
+
+    /* 4. SECTION: HERO 
+    */
+    .hero-layout { display: flex; flex-direction: column; }
+    .hero-ticker {
+      margin-top: 4rem;
+      border-top: 1px solid var(--color-border);
+      padding-top: 2rem;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 30px;
+    }
+    .ticker-item h4 { font-family: var(--font-mono); color: #fff; font-size: 1.2rem; }
+    .ticker-item p { font-size: 0.7rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+    /* 5. SECTION: NARRATIVE (ABOUT) 
+    */
+    .about-split { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 100px; }
+    .about-content h3 { font-family: var(--font-heading); font-size: 2.5rem; margin-bottom: 2rem; }
+    .about-content p { font-size: 1.15rem; color: var(--color-text-muted); margin-bottom: 2rem; }
+    
+    .team-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 40px; }
+    .team-card { background: var(--color-surface); padding: 30px; border: 1px solid var(--color-border); }
+    .team-card h5 { color: var(--color-accent); font-family: var(--font-mono); font-size: 0.8rem; margin-bottom: 10px; }
+
+    /* 6. SECTION: SESSIONS (THE ARCHIVE) 
+    */
+    .archive-controls { display: flex; gap: 20px; margin-bottom: 4rem; }
+    .filter-btn {
+      background: transparent; border: 1px solid var(--color-border);
+      color: var(--color-text-muted); padding: 10px 20px; font-family: var(--font-mono);
+      font-size: 0.7rem; cursor: pointer; transition: 0.3s;
+    }
+    .filter-btn.active, .filter-btn:hover { border-color: var(--color-accent); color: var(--color-accent); }
+
+    .sessions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4rem 3rem;
+    }
+    .record-box { position: relative; transition: var(--transition-long); }
+    .record-box:hover { transform: translateY(-15px); }
+    
+    .record-media { margin-bottom: 25px; border: 1px solid var(--color-border); position: relative; }
+    .record-media::after {
+      content: 'PLAY SESSION'; position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%); font-family: var(--font-mono);
+      font-size: 0.7rem; color: #fff; background: rgba(0,0,0,0.8);
+      padding: 10px 20px; opacity: 0; transition: 0.3s; pointer-events: none;
+    }
+    .record-box:hover .record-media::after { opacity: 1; }
+
+    .record-info { border-left: 2px solid var(--color-accent); padding-left: 25px; }
+    .record-info h4 { font-family: var(--font-heading); font-size: 2rem; margin-bottom: 10px; }
+    .record-meta { font-family: var(--font-mono); font-size: 0.65rem; color: var(--color-text-muted); display: flex; gap: 20px; }
+
+    /* 7. SECTION: INQUIRY HUB (THE FIX) 
+    */
+    .inquiry-container {
+      display: grid;
+      grid-template-columns: 0.7fr 1.3fr;
+      gap: 80px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      padding: 6rem;
+      position: relative;
+    }
+    .inquiry-sidebar h3 { font-family: var(--font-heading); font-size: 3rem; margin-bottom: 2rem; line-height: 1; }
+    .inquiry-sidebar p { color: var(--color-text-muted); margin-bottom: 3rem; }
+
+    .channel-list { list-style: none; }
+    .channel-item { margin-bottom: 30px; }
+    .channel-item h6 { font-family: var(--font-mono); color: var(--color-accent); font-size: 0.7rem; margin-bottom: 5px; }
+    .channel-item p { font-size: 1rem; color: #fff; margin: 0; }
+
+    /* Inquiry Form Logic */
+    .form-header { display: flex; gap: 30px; margin-bottom: 50px; border-bottom: 1px solid var(--color-border); }
+    .form-tab { 
+      padding: 20px 0; background: none; border: none; color: var(--color-text-muted);
+      font-family: var(--font-mono); font-size: 0.8rem; cursor: pointer; position: relative;
+    }
+    .form-tab.active { color: #fff; }
+    .form-tab.active::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 100%; height: 2px; background: var(--color-accent); }
+
+    .inquiry-form { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+    .full-width { grid-column: span 2; }
+
+    .form-group { position: relative; }
+    .form-group label {
+      position: absolute; top: 15px; left: 0; color: var(--color-text-muted);
+      font-size: 0.9rem; transition: 0.3s; pointer-events: none;
+    }
+    .form-input {
+      width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--color-border);
+      padding: 15px 0; color: #fff; font-size: 1rem; transition: 0.3s;
+    }
+    .form-input:focus { outline: none; border-bottom-color: var(--color-accent); }
+    .form-input:focus + label, .form-input:not(:placeholder-shown) + label {
+      top: -15px; font-size: 0.7rem; color: var(--color-accent); font-family: var(--font-mono);
+    }
+
+    /* 8. SECTION: THE LAB (GEAR) 
+    */
+    .gear-table { width: 100%; border-collapse: collapse; margin-top: 4rem; }
+    .gear-row { border-bottom: 1px solid var(--color-border); transition: 0.3s; }
+    .gear-row:hover { background: rgba(255,255,255,0.02); }
+    .gear-row td { padding: 30px 20px; font-size: 1.1rem; }
+    .gear-category { font-family: var(--font-mono); color: var(--color-accent); font-size: 0.75rem; width: 200px; }
+
+    /* 9. ANIMATIONS & REVEALS 
+    */
+    .reveal { opacity: 0; transform: translateY(50px); transition: 1.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    .reveal.active { opacity: 1; transform: translateY(0); }
+
+    /* 10. RESPONSIVE OPTIMIZATION (STAYING BULLETPROOF) 
+    */
+    @media (max-width: 1280px) {
+      .app-container { grid-template-columns: 1fr; }
+      .sidebar { display: none; } /* Could implement a hamburger here */
+      .main-canvas { padding: 0 40px; }
+      .about-split, .sessions-grid, .inquiry-container { grid-template-columns: 1fr; }
+      .inquiry-container { padding: 3rem; }
+    }
+
+    @media (max-width: 768px) {
+      h2 { font-size: 4rem; }
+      .hero-ticker { grid-template-columns: 1fr 1fr; }
+      .inquiry-form { grid-template-columns: 1fr; }
+      .full-width { grid-column: span 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <aside class="sidebar">
+      <div class="brand-section">
+        <h1 class="brand-logo">COOL<br>FLOW</h1>
+        <p class="brand-tag">Obsidian Studio</p>
+      </div>
+
+      <nav>
+        <ul class="nav-menu">
+          <li class="nav-item"><a href="#home" class="nav-link active"><span>01</span> Home</a></li>
+          <li class="nav-item"><a href="#about" class="nav-link"><span>02</span> Narrative</a></li>
+          <li class="nav-item"><a href="#sessions" class="nav-link"><span>03</span> The Archive</a></li>
+          <li class="nav-item"><a href="#lab" class="nav-link"><span>04</span> Technical Lab</a></li>
+          <li class="nav-item"><a href="#inquiry" class="nav-link"><span>05</span> Inquiry Hub</a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-meta">
+        <p>CEBU CITY, PH</p>
+        <p>RECORDS: 92_TOTAL</p>
+        <p>EST: 2024</p>
+      </div>
+    </aside>
+
+    <main class="main-canvas">
+      <div class="content-wrapper">
+
+        <section id="home" class="hero-layout">
+          <span class="section-label">Opening Statement</span>
+          <h2 class="reveal">The Architecture <br>of <i>Honest</i> Sound.</h2>
+          <p class="lead-paragraph reveal">Cool Flow is an acoustic preservation project based in Cebu. We strip music back to its skeletal form, capturing the raw resonance of wood and voice in live environments.</p>
+          
+          <div class="video-viewport reveal">
+            <iframe src="https://www.youtube.com/embed/Qw-fSrTHycY?autoplay=1&mute=1&loop=1&playlist=Qw-fSrTHycY&controls=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+          </div>
+
+          <div class="hero-ticker reveal">
+            <div class="ticker-item"><h4>92</h4><p>Live Sessions</p></div>
+            <div class="ticker-item"><h4>4.32K</h4><p>Subscribers</p></div>
+            <div class="ticker-item"><h4>100%</h4><p>Acoustic Focus</p></div>
+            <div class="ticker-item"><h4>96kHz</h4><p>Sample Rate</p></div>
+          </div>
+        </section>
+
+        <section id="about">
+          <span class="section-label">Narrative</span>
+          <div class="about-split">
+            <div class="about-content reveal">
+              <h3>Philosophy & Roots</h3>
+              <p>Founded in 2024, Cool Flow was born from a desire to hear the <strong>room</strong>. In an era of heavy digital production, we believe that the environment is an instrument itself.</p>
+              <p>Our team specializes in minimalist microphone techniques (XY and Mid-Side arrays) to capture a wide, natural stereo image that makes you feel three feet away from the guitar.</p>
+              
+              <div class="team-grid">
+                <div class="team-card">
+                  <h5>Production</h5>
+                  <p>Curation and recording engineering focused on signal purity.</p>
+                </div>
+                <div class="team-card">
+                  <h5>Visuals</h5>
+                  <p>Cinematography that mirrors the intimacy of the audio.</p>
+                </div>
+              </div>
+            </div>
+            <div class="about-visual reveal">
+              <img src="https://images.unsplash.com/photo-1510915361894-db8b60106cb1?auto=format&fit=crop&w=800&q=80" style="width:100%; border: 1px solid var(--color-border); filter: grayscale(1);" alt="Studio">
+            </div>
+          </div>
+        </section>
+
+        <section id="sessions">
+          <span class="section-label">Archive Collection</span>
+          <h2 class="reveal">Featured <i>Records</i>.</h2>
+          
+          <div class="archive-controls reveal">
+            <button class="filter-btn active">ALL SESSIONS</button>
+            <button class="filter-btn">ORIGINALS</button>
+            <button class="filter-btn">COVERS</button>
+            <button class="filter-btn">LIVE FRAGMENTS</button>
+          </div>
+
+          <div class="sessions-grid">
+            <div class="record-box reveal">
+              <div class="record-media">
+                <div class="video-viewport" style="aspect-ratio: 16/9;">
+                  <iframe src="https://www.youtube.com/embed/We9mnZbDhoQ"></iframe>
+                </div>
+              </div>
+              <div class="record-info">
+                <h4>Imagine</h4>
+                <div class="record-meta"><span>LOG_001</span><span>GUITAR / VOCAL</span><span>03:45</span></div>
+              </div>
+            </div>
+
+            <div class="record-box reveal">
+              <div class="record-media">
+                <div class="video-viewport" style="aspect-ratio: 16/9;">
+                  <iframe src="https://www.youtube.com/embed/nOZY_smDQAo"></iframe>
+                </div>
+              </div>
+              <div class="record-info">
+                <h4>The Answer</h4>
+                <div class="record-meta"><span>LOG_012</span><span>FINGERSTYLE</span><span>04:10</span></div>
+              </div>
+            </div>
+
+            <div class="record-box reveal">
+              <div class="record-media">
+                <div class="video-viewport" style="aspect-ratio: 16/9;">
+                  <iframe src="https://www.youtube.com/embed/zc0TtLWwb3k"></iframe>
+                </div>
+              </div>
+              <div class="record-info">
+                <h4>As Long As It Matters</h4>
+                <div class="record-meta"><span>LOG_044</span><span>LIVE ACOUSTIC</span><span>03:20</span></div>
+              </div>
+            </div>
+
+            <div class="record-box reveal">
+              <div class="record-media">
+                <div class="video-viewport" style="aspect-ratio: 16/9;">
+                  <iframe src="https://www.youtube.com/embed/856eoxcUa3s"></iframe>
+                </div>
+              </div>
+              <div class="record-info">
+                <h4>Fragment X</h4>
+                <div class="record-meta"><span>LOG_091</span><span>IMPROVISATION</span><span>02:15</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="lab">
+          <span class="section-label">Engineering Specs</span>
+          <h2 class="reveal">The <i>Signal</i> Chain.</h2>
+          
+          <table class="gear-table reveal">
+            <tr class="gear-row">
+              <td class="gear-category">Recording Depth</td>
+              <td>96kHz / 24-bit PCM Linear Stereo</td>
+            </tr>
+            <tr class="gear-row">
+              <td class="gear-category">Microphone Array</td>
+              <td>Matched Pair Small Diaphragm Condensers (XY Pattern)</td>
+            </tr>
+            <tr class="gear-row">
+              <td class="gear-category">Acoustic Source</td>
+              <td>Solid Mahogany Dreadnought / Phosphor Bronze .12 Gauge</td>
+            </tr>
+            <tr class="gear-row">
+              <td class="gear-category">Philosophy</td>
+              <td>Zero Digital Reverb. Room resonance captured via physical distance.</td>
+            </tr>
+          </table>
+        </section>
+
+        <section id="inquiry">
+          <span class="section-label">Inquiry Hub</span>
+          <div class="inquiry-container reveal">
+            <div class="inquiry-sidebar">
+              <h3>Get In <br>Flow.</h3>
+              <p>Whether you're an artist looking to record or a brand seeking organic sound design, our hub is open.</p>
+              
+              <ul class="channel-list">
+                <li class="channel-item"><h6>Direct Email</h6><p>hello@coolflow.studio</p></li>
+                <li class="channel-item"><h6>Studio HQ</h6><p>Cebu City, Philippines</p></li>
+                <li class="channel-item"><h6>Response Time</h6><p>Within 24 Hours</p></li>
+              </ul>
+            </div>
+
+            <div class="inquiry-main">
+              <div class="form-header">
+                <button class="form-tab active" onclick="switchForm('inquiry')">GENERAL INQUIRY</button>
+                <button class="form-tab" onclick="switchForm('artist')">ARTIST APPLICATION</button>
+              </div>
+
+              <form class="inquiry-form" id="contactForm">
+                <div class="form-group">
+                  <input type="text" class="form-input" placeholder=" " required>
+                  <label>Full Name</label>
+                </div>
+                <div class="form-group">
+                  <input type="email" class="form-input" placeholder=" " required>
+                  <label>Email Address</label>
+                </div>
+                <div class="form-group full-width">
+                  <input type="text" class="form-input" placeholder=" ">
+                  <label>Subject / Project Type</label>
+                </div>
+                <div class="form-group full-width">
+                  <textarea class="form-input" rows="4" placeholder=" " required></textarea>
+                  <label>Message</label>
+                </div>
+                <button type="submit" class="cta-button">Send Transmission</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <footer style="padding: 100px 0; border-top: 1px solid var(--color-border); text-align: center; font-family: var(--font-mono); font-size: 0.7rem; color: var(--color-text-muted);">
+          <p>© 2026 COOL FLOW COLLECTIVE / ALL RIGHTS RESERVED / CEBU CITY</p>
+        </footer>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * 1. SCROLL REVEAL LOGIC
+     * Uses Intersection Observer to trigger CSS transitions
+     */
+    const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -50px 0px' };
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('active');
+        }
+      });
+    }, observerOptions);
+
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    /**
+     * 2. ACTIVE NAVIGATION TRACKING
+     */
+    const navLinks = document.querySelectorAll('.nav-link');
+    const sections = document.querySelectorAll('section');
+
+    window.addEventListener('scroll', () => {
+      let current = "";
+      sections.forEach(section => {
+        const sectionTop = section.offsetTop;
+        if (pageYOffset >= sectionTop - 200) {
+          current = section.getAttribute('id');
+        }
+      });
+
+      navLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href').includes(current)) {
+          link.classList.add('active');
+        }
+      });
+    });
+
+    /**
+     * 3. INQUIRY FORM TABS
+     */
+    function switchForm(type) {
+      const tabs = document.querySelectorAll('.form-tab');
+      tabs.forEach(tab => tab.classList.remove('active'));
+      event.target.classList.add('active');
+      
+      // You could expand this to hide/show different form fields
+      console.log("Switching to " + type + " form mode.");
+    }
+
+    /**
+     * 4. FORM SUBMISSION SIMULATION
+     */
+    const contactForm = document.getElementById('contactForm');
+    contactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const btn = contactForm.querySelector('button');
+      const originalText = btn.innerText;
+      btn.innerText = "TRANSMITTING...";
+      btn.style.opacity = "0.5";
+      
+      setTimeout(() => {
+        btn.innerText = "SENT SUCCESSFULLY";
+        btn.style.background = "#4CAF50";
+        btn.style.color = "#fff";
+        btn.style.opacity = "1";
+        contactForm.reset();
+        
+        setTimeout(() => {
+          btn.innerText = originalText;
+          btn.style.background = "var(--color-accent)";
+          btn.style.color = "#000";
+        }, 3000);
+      }, 1500);
+    });
+
+    /**
+     * 5. SMOOTH SCROLLING FOR ALL NAV LINKS
+     */
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        document.querySelector(this.getAttribute('href')).scrollIntoView({
+          behavior: 'smooth'
+        });
+      });
+    });
+
+  </script>
+</body>
+</html>
